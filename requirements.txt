@@ -1,0 +1,6 @@
+qwen-asr
+peft==0.21.2
+gradio
+accelerate
+soundfile
+librosa

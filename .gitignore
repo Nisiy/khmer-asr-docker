@@ -1,0 +1,8 @@
+hf-cache-backup/
+checkpoint-927/
+adapter/
+predictions/
+results.json
+__pycache__/
+*.pyc
+.env
