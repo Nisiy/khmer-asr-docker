@@ -18,7 +18,7 @@ It allows users to upload or record Khmer audio and convert speech into text thr
 
 
 
-\- Base Model: khmer-ASR 0.6B Khmer
+\- Base Model: khmer-ASR
 
 \- Base Model: `khmer-ASR-Khmer`
 
