@@ -18,13 +18,13 @@ It allows users to upload or record Khmer audio and convert speech into text thr
 
 
 
-\- Base Model: Qwen3-ASR 0.6B Khmer
+\- Base Model: khmer-ASR 0.6B Khmer
 
-\- Base Model: `seanghay/Qwen3-ASR-0.6B-Khmer`
+\- Base Model: `khmer-ASR-Khmer`
 
 \- Fine-tuning Method: LoRA
 
-\- Checkpoint: 618
+\- Checkpoint: 900
 
 \- Framework: PyTorch
 
