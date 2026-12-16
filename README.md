@@ -10,7 +10,7 @@ This project deploys a fine-tuned Khmer Automatic Speech Recognition model using
 
 
 
-It allows users to upload or record Khmer audio and convert speech into text through a Gradio web interface.
+It allows users to upload Character  and convert text into speech through a Gradio web interface.
 
 
 
@@ -18,13 +18,13 @@ It allows users to upload or record Khmer audio and convert speech into text thr
 
 
 
-\- Base Model: khmer-ASR
+\- Base Model: 
 
-\- Base Model: `khmer-ASR-Khmer`
+\- Base Model: ``
 
 \- Fine-tuning Method: LoRA
 
-\- Checkpoint: 900
+\- Checkpoint: 
 
 \- Framework: PyTorch
 
@@ -66,7 +66,7 @@ khmer-asr-docker/
 
 ├── .gitignore
 
-└── checkpoint-618/
+└── checkpoint-/
 
 &#x20;   ├── adapter\_config.json
 
