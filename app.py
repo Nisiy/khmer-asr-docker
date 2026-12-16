@@ -1,71 +1,87 @@
 import gradio as gr
 import torch
-
-from peft import PeftModel
-from qwen_asr import Qwen3ASRModel
+import numpy as np
+from scipy.io.wavfile import write
+from transformers import VitsModel, AutoTokenizer
+import tempfile
+import os
 
 
 # ==========================================
 # CONFIGURATION
 # ==========================================
 
-BASE_MODEL = "seanghay/Qwen3-ASR-0.6B-Khmer"
-ADAPTER_PATH = "/app/checkpoint-618"
+MODEL_NAME = "facebook/mms-tts-khm"
 
 
 # ==========================================
-# LOAD MODEL
+# LOAD KHMER TTS MODEL
 # ==========================================
 
-print("Loading Khmer ASR model...")
+print("Loading Khmer Text-to-Speech model...")
 
-asr = Qwen3ASRModel.from_pretrained(
-    BASE_MODEL,
-    dtype=torch.float32,
-    device_map="cpu",
-    max_inference_batch_size=1,
-    max_new_tokens=256,
+tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
+
+model = VitsModel.from_pretrained(
+    MODEL_NAME
 )
 
-print("Loading fine-tuned LoRA adapter...")
+model.eval()
 
-asr.model = PeftModel.from_pretrained(
-    asr.model,
-    ADAPTER_PATH
-)
-
-asr.model.eval()
-
-print("Khmer ASR model loaded successfully!")
+print("Khmer TTS model loaded successfully!")
 
 
 # ==========================================
-# SPEECH TO TEXT
+# TEXT TO SPEECH
 # ==========================================
 
-def transcribe(audio):
+def generate_speech(text):
 
-    if audio is None:
-        raise gr.Error("Please upload or record an audio file.")
+    if not text or not text.strip():
+        raise gr.Error("Please enter some Khmer text.")
 
     try:
-        print("Processing audio...")
+        print("Generating Khmer speech...")
 
-        results = asr.transcribe(audio=audio)
+        inputs = tokenizer(
+            text.strip(),
+            return_tensors="pt"
+        )
 
-        if not results:
-            return "No transcription found."
+        with torch.no_grad():
+            output = model(**inputs).waveform
 
-        text = results[0].text
+        audio = output.squeeze().cpu().numpy()
 
-        print("Transcription:", text)
+        # Convert audio to WAV format
+        audio = np.clip(audio, -1, 1)
+        audio = (audio * 32767).astype(np.int16)
 
-        return text
+        # Save audio file
+        temp_file = tempfile.NamedTemporaryFile(
+            suffix=".wav",
+            delete=False
+        )
+
+        temp_file.close()
+
+        write(
+            temp_file.name,
+            model.config.sampling_rate,
+            audio
+        )
+
+        print("Speech generated successfully!")
+
+        return temp_file.name
 
     except Exception as e:
+
         print("ERROR:", str(e))
 
-        raise gr.Error(f"Transcription failed: {str(e)}")
+        raise gr.Error(
+            f"Speech generation failed: {str(e)}"
+        )
 
 
 # ==========================================
@@ -73,7 +89,7 @@ def transcribe(audio):
 # ==========================================
 
 def clear_all():
-    return None, ""
+    return "", None
 
 
 # ==========================================
@@ -81,19 +97,17 @@ def clear_all():
 # ==========================================
 
 with gr.Blocks(
-    title="Spark TTS Khmer Fine-tuning",
+    title="Khmer Text to Speech",
     theme=gr.themes.Soft()
 ) as demo:
 
     gr.Markdown(
         """
-        # 🎙️ Spark TTS Khmer Fine-tuning
+        # 🎙️ Khmer Text-to-Speech
 
-        ### Khmer Speech Recognition
+        ### Convert Khmer text into speech.
 
-        Upload or record Khmer audio and convert it into text.
-
-        បញ្ចូលសំឡេងជាភាសាខ្មែរ ដើម្បីបម្លែងទៅជាអត្ថបទ។
+        សរសេរអត្ថបទជាភាសាខ្មែរ ហើយបង្កើតជាសំឡេង។
         """
     )
 
@@ -101,16 +115,16 @@ with gr.Blocks(
 
         with gr.Column():
 
-            audio_input = gr.Audio(
-                sources=["upload", "microphone"],
-                type="filepath",
-                label="Upload or Record Khmer Audio"
+            text_input = gr.Textbox(
+                label="Enter Khmer Text",
+                placeholder="សួស្តី! តើអ្នកសុខសប្បាយជាទេ?",
+                lines=6
             )
 
             with gr.Row():
 
-                transcribe_button = gr.Button(
-                    "🚀 Transcribe",
+                generate_button = gr.Button(
+                    "🚀 Generate Speech",
                     variant="primary"
                 )
 
@@ -118,22 +132,21 @@ with gr.Blocks(
 
         with gr.Column():
 
-            text_output = gr.Textbox(
-                label="Transcription Result",
-                placeholder="Your Khmer transcription will appear here...",
-                lines=10
+            audio_output = gr.Audio(
+                label="Generated Khmer Speech",
+                type="filepath"
             )
 
-    transcribe_button.click(
-        fn=transcribe,
-        inputs=audio_input,
-        outputs=text_output
+    generate_button.click(
+        fn=generate_speech,
+        inputs=text_input,
+        outputs=audio_output
     )
 
     clear_button.click(
         fn=clear_all,
         inputs=None,
-        outputs=[audio_input, text_output]
+        outputs=[text_input, audio_output]
     )
 
 
